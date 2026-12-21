@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#e01e26">
 <script>
   // Link curto (?s=...) e link antigo (?nome=...&ip=...) caem na página do servidor.
-  if (/[?&](s|nome|ip|id)=/.test(window.location.search) || /^\/\d+\/?$/.test(window.location.pathname)) {
+  if (/[?&](s|nome|ip|id|slug)=/.test(window.location.search) || /^\/\d+\/?$/.test(window.location.pathname)) {
     window.location.replace("serv.html" + window.location.search);
   }
 </script>
@@ -95,6 +95,9 @@
     <label for="descricao">Descrição <span class="opt">(opcional)</span></label>
     <textarea id="descricao" placeholder="Ex.: Survival com clãs e missões. Entra aí!" maxlength="200"></textarea>
 
+    <label for="slug">Nome curto do link <span class="opt">(opcional, ex.: atlas vira /atlas)</span></label>
+    <input id="slug" type="text" placeholder="Ex.: atlas" maxlength="40" autocomplete="off" autocapitalize="none">
+
     <label for="linkPublico">Link da página pública <span class="opt">(opcional, pra botão Ligar servidor)</span></label>
     <input id="linkPublico" type="url" placeholder="Ex.: link da Public Page da sua host" maxlength="300" autocomplete="off" autocapitalize="none">
 
@@ -134,6 +137,7 @@
     var versao = $("versao").value.trim();
     var descricao = $("descricao").value.trim();
     var linkPublico = $("linkPublico").value.trim();
+    var slug = $("slug").value.trim();
 
     if (!nome) { mostrarErro("Coloca o nome do servidor."); $("nome").focus(); return; }
     if (!endereco) { mostrarErro("Coloca o endereço do servidor."); $("endereco").focus(); return; }
@@ -154,13 +158,13 @@
     fetch(apiBase + "/api/servidor", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: nome, endereco: endereco, porta: portaNum, versao: versao, descricao: descricao, linkPublico: linkPublico })
+      body: JSON.stringify({ nome: nome, endereco: endereco, porta: portaNum, versao: versao, descricao: descricao, linkPublico: linkPublico, slug: slug })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
         btn.disabled = false;
         btn.textContent = "Gerar link";
         if (!x.ok || !x.d.id) { mostrarErro(x.d.erro || "Não deu pra cadastrar. Tenta de novo."); return; }
-        linkFinal = "https://h7-server-link.vercel.app/" + x.d.id;
+        linkFinal = "https://h7-server-link.vercel.app/" + (x.d.slug || x.d.id);
         $("linkGerado").textContent = linkFinal;
         $("resultado").style.display = "block";
         $("resultado").scrollIntoView({ behavior: "smooth", block: "nearest" });

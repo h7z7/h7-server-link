@@ -1,26 +1,30 @@
 # H7 Server Link
 
-Gerador de link de servidor de **Minecraft Bedrock** com número automático.
+Gerador de link de servidor de **Minecraft Bedrock** com nome curto automático.
 
-Você coloca nome, endereço e porta, o servidor é cadastrado e ganha um número.
-O link fica curto, tipo `https://h7-server-link.vercel.app/1`.
+Você coloca nome, endereço e porta, o servidor é cadastrado e ganha um nome
+curto (slug) a partir do nome — ou um que você escolher. O link fica tipo
+`https://h7-server-link.vercel.app/atlas`. O link com número (`/1`) continua
+funcionando. Se o nome curto já existir, ganha número no fim (`atlas2`).
 Quem abre vê a página do servidor e toca em **Entrar no Minecraft**:
 o jogo abre com o servidor já adicionado.
 
 ## Como funciona
 
-- `index.html` — gerador. Cadastra via `POST /api/servidor` e mostra o link com o número.
-- `serv.html` — página do servidor. Lê o número (`/1` ou `?id=1`), busca os dados
-  em `GET /api/servidor?id=1` e monta o botão
+- `index.html` — gerador. Cadastra via `POST /api/servidor` e mostra o link com o nome curto.
+- `serv.html` — página do servidor. Lê o nome curto (`/atlas`) ou o número
+  (`/1` ou `?id=1`), busca os dados em `GET /api/servidor?slug=atlas` e monta o botão
   `minecraft://?addExternalServer=Nome|endereço:porta`.
   Links antigos `?s=nome/endereço/...` e `?nome=...&ip=...` continuam funcionando.
 - `api/servidor.js` — backend na Vercel com **SQLite de verdade** (`node:sqlite`).
-  Tabela `servidores`: `id` inteiro autoincremento (é o número do link), nome,
-  endereço, porta, versão, descrição e `criado_em`.
+  Tabela `servidores`: `id` inteiro autoincremento (número do link), `slug`
+  único (nome curto do link, minúsculo, letras/números/hífen, palavras
+  reservadas bloqueadas), nome, endereço, porta, versão, descrição,
+  `link_publico` e `criado_em`.
   O arquivo `.sqlite` fica guardado num Vercel Blob privado, porque função
   serverless não guarda arquivo entre execuções. Cada gravação usa `ifMatch`
   (etag) pra duas pessoas cadastrando ao mesmo tempo não se atropelarem.
-- `api/pagina.js` — a rota `/1` passa por aqui: lê o servidor no SQLite e
+- `api/pagina.js` — as rotas `/atlas` e `/1` passam por aqui: lê o servidor no SQLite e
   devolve a página já com as meta tags de prévia (Open Graph) com o nome,
   a descrição, o endereço e a versão daquele servidor, mais a imagem
   `og.png` (preto fosco/vermelho, 1200×630; gerador em `tools/gerar-og.py`).

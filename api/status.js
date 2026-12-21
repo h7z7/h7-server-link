@@ -22,7 +22,14 @@ function responder(res, status, dados) {
   res.end(JSON.stringify(dados));
 }
 
-async function buscarPorId(id) {
+function slugificar(texto) {
+  return String(texto == null ? "" : texto)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+}
+
+async function buscarPorIdOuSlug(id, slug) {
   const res = await get(ARQUIVO, { access: "private", useCache: false });
   if (!res || res.statusCode !== 200 || !res.stream) return null;
   const buf = Buffer.from(await new Response(res.stream).arrayBuffer());
@@ -30,7 +37,25 @@ async function buscarPorId(id) {
   const db = new DatabaseSync(":memory:");
   try {
     db.deserialize(buf);
-    return db.prepare("SELECT endereco, porta FROM servidores WHERE id = ?").get(id) || null;
+    const cols = db.prepare("PRAGMA table_info(servidores)").all().map(c => c.name);
+    if (cols.includes("slug")) {
+      return (id
+        ? db.prepare("SELECT endereco, porta FROM servidores WHERE id = ?").get(id)
+        : db.prepare("SELECT endereco, porta FROM servidores WHERE slug = ?").get(slug)
+      ) || null;
+    }
+    // Banco antigo sem a coluna: deriva o nome curto na memória (ordem do id).
+    const linhas = db.prepare("SELECT id, nome, endereco, porta FROM servidores ORDER BY id").all();
+    const usados = new Set();
+    for (const s of linhas) {
+      let raiz = slugificar(s.nome) || "servidor";
+      if (/^\d+$/.test(raiz)) raiz += "-srv";
+      let candidato = raiz;
+      for (let n = 2; usados.has(candidato); n++) candidato = raiz + n;
+      usados.add(candidato);
+      s.slug = candidato;
+    }
+    return linhas.find(s => id ? Number(s.id) === id : s.slug === slug) || null;
   } finally {
     try { db.close(); } catch {}
   }
@@ -103,9 +128,10 @@ export default async function handler(req, res) {
     let host = (url.searchParams.get("host") || "").trim();
     let porta = parseInt(url.searchParams.get("porta"), 10) || 19132;
     const id = parseInt(url.searchParams.get("id"), 10);
+    const slug = slugificar(url.searchParams.get("slug") || "");
 
-    if (id && id >= 1) {
-      const s = await buscarPorId(id);
+    if ((id && id >= 1) || slug) {
+      const s = await buscarPorIdOuSlug(id && id >= 1 ? id : null, slug);
       if (!s) return responder(res, 404, { erro: "Servidor não encontrado." });
       host = s.endereco; porta = Number(s.porta) || 19132;
     }

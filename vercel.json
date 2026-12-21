@@ -1,1 +1,1 @@
-{"functions":{"api/pagina.js":{"includeFiles":"serv.html"}},"rewrites":[{"destination":"/api/pagina?id=:id","source":"/:id(\\d+)"}]}
+{"functions":{"api/pagina.js":{"includeFiles":"serv.html"}},"rewrites":[{"destination":"/api/pagina?id=:id","source":"/:id(\\d+)"},{"destination":"/api/pagina?slug=:slug","source":"/:slug([a-z0-9][a-z0-9-]*)"}]}

@@ -110,11 +110,16 @@
   }
   var card = document.getElementById("card");
   var idNumero = params.get("id") || (window.location.pathname.match(/^\/(\d+)\/?$/) || [])[1];
+  var slugNome = params.get("slug") ||
+    (window.location.pathname.match(/^\/([a-z0-9][a-z0-9-]*)\/?$/) || [])[1];
+  if (slugNome === "serv" || slugNome === "index") slugNome = null;
 
-  if (idNumero && !nome && !ip) {
+  if ((idNumero || slugNome) && !nome && !ip) {
     card.innerHTML = '<p class="vazio">Carregando servidor...</p>';
     var apiBase = /github\.io$/.test(window.location.hostname) ? "https://h7-server-link.vercel.app" : "";
-    fetch(apiBase + "/api/servidor?id=" + encodeURIComponent(idNumero))
+    fetch(apiBase + "/api/servidor?" + (idNumero
+      ? "id=" + encodeURIComponent(idNumero)
+      : "slug=" + encodeURIComponent(slugNome)))
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
         if (x.ok && x.d.servidor) {
@@ -201,7 +206,9 @@
     var apiBaseStatus = /github\.io$/.test(window.location.hostname) ? "https://h7-server-link.vercel.app" : "";
     var consulta = idNumero
       ? apiBaseStatus + "/api/status?id=" + encodeURIComponent(idNumero)
-      : apiBaseStatus + "/api/status?host=" + encodeURIComponent(ip) + "&porta=" + encodeURIComponent(porta);
+      : slugNome
+        ? apiBaseStatus + "/api/status?slug=" + encodeURIComponent(slugNome)
+        : apiBaseStatus + "/api/status?host=" + encodeURIComponent(ip) + "&porta=" + encodeURIComponent(porta);
     fetch(consulta)
       .then(function (r) { return r.json(); })
       .then(function (d) {

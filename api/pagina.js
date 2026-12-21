@@ -15,7 +15,14 @@ function esc(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-async function buscarServidor(id) {
+function slugificar(texto) {
+  return String(texto == null ? "" : texto)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+}
+
+async function buscarServidor(id, slug) {
   const res = await get(ARQUIVO, { access: "private", useCache: false });
   if (!res || res.statusCode !== 200 || !res.stream) return null;
   const buf = Buffer.from(await new Response(res.stream).arrayBuffer());
@@ -23,9 +30,28 @@ async function buscarServidor(id) {
   const db = new DatabaseSync(":memory:");
   try {
     db.deserialize(buf);
-    return db.prepare(
-      "SELECT id, nome, endereco, porta, versao, descricao FROM servidores WHERE id = ?"
-    ).get(id) || null;
+    const cols = db.prepare("PRAGMA table_info(servidores)").all().map(c => c.name);
+    if (cols.includes("slug")) {
+      return (id
+        ? db.prepare("SELECT id, slug, nome, endereco, porta, versao, descricao FROM servidores WHERE id = ?").get(id)
+        : db.prepare("SELECT id, slug, nome, endereco, porta, versao, descricao FROM servidores WHERE slug = ?").get(slug)
+      ) || null;
+    }
+    // Banco antigo, ainda sem a coluna: deriva o nome curto na memória,
+    // na mesma ordem da migração da API (atlas, atlas2, ...).
+    const linhas = db.prepare(
+      "SELECT id, nome, endereco, porta, versao, descricao FROM servidores ORDER BY id"
+    ).all();
+    const usados = new Set();
+    for (const s of linhas) {
+      let raiz = slugificar(s.nome) || "servidor";
+      if (/^\d+$/.test(raiz)) raiz += "-srv";
+      let candidato = raiz;
+      for (let n = 2; usados.has(candidato); n++) candidato = raiz + n;
+      usados.add(candidato);
+      s.slug = candidato;
+    }
+    return linhas.find(s => id ? Number(s.id) === id : s.slug === slug) || null;
   } finally {
     try { db.close(); } catch {}
   }
@@ -34,6 +60,7 @@ async function buscarServidor(id) {
 export default async function handler(req, res) {
   const url = new URL(req.url, "http://x");
   const id = parseInt(url.searchParams.get("id"), 10);
+  const slug = slugificar(url.searchParams.get("slug") || "");
 
   let html = await readFile(join(process.cwd(), "serv.html"), "utf8");
 
@@ -41,11 +68,12 @@ export default async function handler(req, res) {
   let descricao = "Entre direto neste servidor de Minecraft Bedrock.";
   let caminho = "/";
 
-  if (id && id >= 1) {
-    caminho = "/" + id;
+  if ((id && id >= 1) || slug) {
+    caminho = "/" + (slug || id);
     try {
-      const s = await buscarServidor(id);
+      const s = await buscarServidor(id && id >= 1 ? id : null, slug);
       if (s) {
+        if (s.slug) caminho = "/" + s.slug;
         titulo = s.nome + " — Servidor de Minecraft";
         const partes = [];
         if (s.descricao) partes.push(s.descricao);
