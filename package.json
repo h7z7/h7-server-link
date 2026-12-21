@@ -1,0 +1,7 @@
+{
+  "name": "h7-server-link",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "dependencies": { "@vercel/blob": "^2.0.0" }
+}

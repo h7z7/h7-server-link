@@ -7,7 +7,7 @@
 <meta name="description" content="Gere um link do seu servidor de Minecraft Bedrock. Quem clica entra direto no jogo com o servidor adicionado.">
 <script>
   // Link curto (?s=...) e link antigo (?nome=...&ip=...) caem na página do servidor.
-  if (/[?&](s|nome|ip)=/.test(window.location.search)) {
+  if (/[?&](s|nome|ip|id)=/.test(window.location.search) || /^\/\d+\/?$/.test(window.location.pathname)) {
     window.location.replace("serv.html" + window.location.search);
   }
 </script>
@@ -133,7 +133,32 @@
       $("porta").focus(); return;
     }
 
-    // Formato curto, sem backend: ?s=nome/endereco[:porta]/versao/descricao
+    var btn = $("gerar");
+    btn.disabled = true;
+    btn.textContent = "Gerando...";
+    var apiBase = /github\.io$/.test(window.location.hostname) ? "https://h7-server-link.vercel.app" : "";
+    fetch(apiBase + "/api/servidor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome: nome, endereco: endereco, porta: portaNum, versao: versao, descricao: descricao })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        btn.disabled = false;
+        btn.textContent = "Gerar link";
+        if (!x.ok || !x.d.id) { mostrarErro(x.d.erro || "Não deu pra cadastrar. Tenta de novo."); return; }
+        linkFinal = "https://h7-server-link.vercel.app/" + x.d.id;
+        $("linkGerado").textContent = linkFinal;
+        $("resultado").style.display = "block";
+        $("resultado").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = "Gerar link";
+        mostrarErro("Sem conexão com o cadastro. Confere a internet e tenta de novo.");
+      });
+    return;
+
+    // Formato antigo (só referência): ?s=nome/endereco[:porta]/versao/descricao
     // Porta padrão (19132) e campos vazios no fim são omitidos.
     // Espaço vira "+" e "/" dentro de um campo vira %2F, pra não confundir os separadores.
     function campo(s) {

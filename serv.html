@@ -93,6 +93,27 @@
     desc = (params.get("desc") || "").trim();
   }
   var card = document.getElementById("card");
+  var idNumero = params.get("id") || (window.location.pathname.match(/^\/(\d+)\/?$/) || [])[1];
+
+  if (idNumero && !nome && !ip) {
+    card.innerHTML = '<p class="vazio">Carregando servidor...</p>';
+    var apiBase = /github\.io$/.test(window.location.hostname) ? "https://h7-server-link.vercel.app" : "";
+    fetch(apiBase + "/api/servidor?id=" + encodeURIComponent(idNumero))
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (x.ok && x.d.servidor) {
+          nome = x.d.servidor.nome; ip = x.d.servidor.endereco;
+          porta = String(x.d.servidor.porta); versao = x.d.servidor.versao || "";
+          desc = x.d.servidor.descricao || "";
+        }
+        mostrar();
+      })
+      .catch(function () { mostrar(); });
+  } else {
+    mostrar();
+  }
+
+  function mostrar() {
 
   function esc(s) {
     return s.replace(/[&<>"']/g, function (c) {
@@ -155,6 +176,7 @@
     document.getElementById("copiarLink").addEventListener("click", function () {
       copiar(window.location.href, "Link desta página copiado!");
     });
+  }
   }
 </script>
 </body>

@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/:id(\\d+)", "destination": "/serv.html?id=:id" }
+  ]
+}
