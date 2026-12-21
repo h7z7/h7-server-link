@@ -63,11 +63,35 @@
 
 <script>
   var params = new URLSearchParams(window.location.search);
-  var nome = (params.get("nome") || "").trim();
-  var ip = (params.get("ip") || "").trim();
-  var porta = (params.get("porta") || "19132").trim();
-  var versao = (params.get("versao") || "").trim();
-  var desc = (params.get("desc") || "").trim();
+  var nome = "", ip = "", porta = "19132", versao = "", desc = "";
+
+  // Formato curto: ?s=nome/endereco[:porta]/versao/descricao
+  // Lido da query crua porque "+" é espaço dentro do campo e "/" separa os campos.
+  var cru = window.location.search.replace(/^\?/, "").split("&");
+  var sBruto = null;
+  for (var i = 0; i < cru.length; i++) {
+    if (cru[i].indexOf("s=") === 0) { sBruto = cru[i].slice(2); break; }
+  }
+  if (sBruto) {
+    function decampo(s) {
+      try { return decodeURIComponent((s || "").replace(/\+/g, " ")).trim(); }
+      catch (e) { return (s || "").trim(); }
+    }
+    var campos = sBruto.split("/");
+    nome = decampo(campos[0]);
+    var endereco = decampo(campos[1]);
+    versao = decampo(campos[2]);
+    desc = decampo(campos[3]);
+    var mPorta = endereco.match(/^(.+):(\d{1,5})$/);
+    if (mPorta) { ip = mPorta[1]; porta = mPorta[2]; } else { ip = endereco; }
+  } else {
+    // Formato antigo, mantido pra links já compartilhados continuarem funcionando.
+    nome = (params.get("nome") || "").trim();
+    ip = (params.get("ip") || "").trim();
+    porta = (params.get("porta") || "19132").trim();
+    versao = (params.get("versao") || "").trim();
+    desc = (params.get("desc") || "").trim();
+  }
   var card = document.getElementById("card");
 
   function esc(s) {

@@ -21,7 +21,10 @@ Sem backend: os dados do servidor vão dentro do próprio link. Funciona no GitH
 ## Como funciona
 
 - `index.html` — gerador: nome, endereço, porta (padrão 19132), versão e descrição.
-- `serv.html` — página do servidor, lê os dados do link e monta o botão
+  O link gerado é curto, num parâmetro só: `?s=nome/endereço[:porta]/versão/descrição`
+  (porta padrão e campos vazios são omitidos).
+- `serv.html` — página do servidor, lê os dados do link (formato curto e o
+  antigo `?nome=...&ip=...&porta=...`) e monta o botão
   `minecraft://?addExternalServer=Nome|endereço:porta`, que é o deep link
   oficial do Bedrock pra adicionar servidor externo.
 

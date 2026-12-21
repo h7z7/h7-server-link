@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>H7 Server Link — Gerador de link de servidor Minecraft</title>
 <meta name="description" content="Gere um link do seu servidor de Minecraft Bedrock. Quem clica entra direto no jogo com o servidor adicionado.">
+<script>
+  // Link curto (?s=...) e link antigo (?nome=...&ip=...) caem na página do servidor.
+  if (/[?&](s|nome|ip)=/.test(window.location.search)) {
+    window.location.replace("serv.html" + window.location.search);
+  }
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -127,16 +133,23 @@
       $("porta").focus(); return;
     }
 
-    var params = new URLSearchParams();
-    params.set("nome", nome);
-    params.set("ip", endereco);
-    params.set("porta", String(portaNum));
-    if (versao) params.set("versao", versao);
-    if (descricao) params.set("desc", descricao);
+    // Formato curto, sem backend: ?s=nome/endereco[:porta]/versao/descricao
+    // Porta padrão (19132) e campos vazios no fim são omitidos.
+    // Espaço vira "+" e "/" dentro de um campo vira %2F, pra não confundir os separadores.
+    function campo(s) {
+      return encodeURIComponent(s).replace(/%20/g, "+");
+    }
+    var campos = [
+      campo(nome),
+      campo(endereco) + (portaNum === 19132 ? "" : ":" + portaNum),
+      campo(versao),
+      campo(descricao)
+    ];
+    while (campos.length > 2 && !campos[campos.length - 1]) campos.pop();
 
     var base = window.location.href.split(/[?#]/)[0];
     if (!base.endsWith("/")) base = base.replace(/[^/]*$/, "");
-    linkFinal = base + "serv.html?" + params.toString();
+    linkFinal = base + "?s=" + campos.join("/");
 
     $("linkGerado").textContent = linkFinal;
     $("resultado").style.display = "block";
