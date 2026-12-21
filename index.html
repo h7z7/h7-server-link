@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H7 Server Link — Gerador de link de servidor Minecraft</title>
+<meta name="description" content="Gere um link do seu servidor de Minecraft Bedrock. Quem clica entra direto no jogo com o servidor adicionado.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0a0a0b; color: #f2f2f2;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 28px 16px 40px;
+  }
+  .logo { font-size: 34px; font-weight: 800; letter-spacing: .5px; }
+  .logo span { color: #e01e26; }
+  .sub { color: #a8a8ad; margin: 6px 0 26px; text-align: center; font-size: 15px; }
+  .card {
+    width: 100%; max-width: 460px; background: #141416;
+    border: 1px solid #26262a; border-radius: 16px; padding: 22px 20px;
+  }
+  label { display: block; font-size: 13px; font-weight: 700; color: #c9c9ce;
+          text-transform: uppercase; letter-spacing: .6px; margin: 16px 0 6px; }
+  label:first-child { margin-top: 0; }
+  label .opt { color: #6e6e74; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  input, textarea {
+    width: 100%; background: #0d0d0f; border: 1px solid #2c2c31; border-radius: 10px;
+    color: #fff; font-size: 16px; padding: 12px 14px; outline: none;
+  }
+  input:focus, textarea:focus { border-color: #e01e26; }
+  textarea { resize: vertical; min-height: 64px; font-family: inherit; }
+  .row { display: flex; gap: 12px; }
+  .row .grow { flex: 1; }
+  .row .port { width: 118px; }
+  button {
+    width: 100%; margin-top: 22px; background: #e01e26; color: #fff; border: 0;
+    border-radius: 12px; font-size: 17px; font-weight: 800; padding: 15px;
+    cursor: pointer;
+  }
+  button:active { transform: scale(.99); }
+  .erro { display: none; margin-top: 14px; background: #2a0e10; border: 1px solid #e01e26;
+          color: #ffb3b8; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .resultado { display: none; margin-top: 20px; border-top: 1px solid #26262a; padding-top: 18px; }
+  .resultado p { font-size: 14px; color: #a8a8ad; margin-bottom: 8px; }
+  .linkbox {
+    background: #0d0d0f; border: 1px solid #2c2c31; border-radius: 10px;
+    padding: 12px 14px; font-size: 14px; word-break: break-all; color: #fff;
+  }
+  .botoes { display: flex; gap: 10px; }
+  .botoes button { flex: 1; }
+  .btn-cinza { background: #26262a; }
+  .ok { display: none; margin-top: 10px; color: #7ee787; font-size: 14px; text-align: center; }
+  footer { margin-top: 26px; color: #5c5c62; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="logo">H7 <span>Server Link</span></div>
+  <p class="sub">Gere o link do seu servidor de Minecraft Bedrock.<br>Quem clicar entra direto no jogo.</p>
+
+  <div class="card">
+    <label for="nome">Nome do servidor</label>
+    <input id="nome" type="text" placeholder="Ex.: Servidor do H7z" maxlength="60">
+
+    <div class="row">
+      <div class="grow">
+        <label for="endereco">Endereço</label>
+        <input id="endereco" type="text" placeholder="Ex.: jogar.meuservidor.com" autocomplete="off" autocapitalize="none">
+      </div>
+      <div class="port">
+        <label for="porta">Porta</label>
+        <input id="porta" type="number" value="19132" min="1" max="65535">
+      </div>
+    </div>
+
+    <label for="versao">Versão <span class="opt">(opcional)</span></label>
+    <input id="versao" type="text" placeholder="Ex.: 1.21+" maxlength="30">
+
+    <label for="descricao">Descrição <span class="opt">(opcional)</span></label>
+    <textarea id="descricao" placeholder="Ex.: Survival com clãs e missões. Entra aí!" maxlength="200"></textarea>
+
+    <button id="gerar" type="button">Gerar link</button>
+    <div class="erro" id="erro"></div>
+
+    <div class="resultado" id="resultado">
+      <p>Seu link ficou pronto. Manda pra galera:</p>
+      <div class="linkbox" id="linkGerado"></div>
+      <div class="botoes">
+        <button id="copiar" type="button">Copiar link</button>
+        <button id="abrir" type="button" class="btn-cinza">Ver página</button>
+      </div>
+      <div class="ok" id="copiado">Link copiado!</div>
+    </div>
+  </div>
+
+  <footer>Feito pra Minecraft Bedrock (celular, console e Windows).</footer>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var linkFinal = "";
+
+  function mostrarErro(msg) {
+    var e = $("erro");
+    e.textContent = msg;
+    e.style.display = "block";
+  }
+
+  $("gerar").addEventListener("click", function () {
+    $("erro").style.display = "none";
+    $("copiado").style.display = "none";
+
+    var nome = $("nome").value.trim();
+    var endereco = $("endereco").value.trim();
+    var porta = $("porta").value.trim() || "19132";
+    var versao = $("versao").value.trim();
+    var descricao = $("descricao").value.trim();
+
+    if (!nome) { mostrarErro("Coloca o nome do servidor."); $("nome").focus(); return; }
+    if (!endereco) { mostrarErro("Coloca o endereço do servidor."); $("endereco").focus(); return; }
+    // Se a pessoa colar "endereco:porta" junto, separa sozinho.
+    var m = endereco.match(/^(.+):(\d{1,5})$/);
+    if (m) { endereco = m[1]; porta = m[2]; }
+    endereco = endereco.replace(/\s+/g, "");
+    var portaNum = parseInt(porta, 10);
+    if (isNaN(portaNum) || portaNum < 1 || portaNum > 65535) {
+      mostrarErro("Porta inválida. Usa um número de 1 a 65535 (o padrão é 19132).");
+      $("porta").focus(); return;
+    }
+
+    var params = new URLSearchParams();
+    params.set("nome", nome);
+    params.set("ip", endereco);
+    params.set("porta", String(portaNum));
+    if (versao) params.set("versao", versao);
+    if (descricao) params.set("desc", descricao);
+
+    var base = window.location.href.split(/[?#]/)[0];
+    if (!base.endsWith("/")) base = base.replace(/[^/]*$/, "");
+    linkFinal = base + "serv.html?" + params.toString();
+
+    $("linkGerado").textContent = linkFinal;
+    $("resultado").style.display = "block";
+    $("resultado").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  $("copiar").addEventListener("click", function () {
+    if (!linkFinal) return;
+    function feito() { $("copiado").style.display = "block"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(linkFinal).then(feito).catch(function () { copiaManual(); });
+    } else { copiaManual(); }
+    function copiaManual() {
+      var ta = document.createElement("textarea");
+      ta.value = linkFinal;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); feito(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  });
+
+  $("abrir").addEventListener("click", function () {
+    if (linkFinal) window.open(linkFinal, "_blank");
+  });
+</script>
+</body>
+</html>

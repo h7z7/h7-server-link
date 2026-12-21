@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Servidor de Minecraft — H7 Server Link</title>
+<meta name="description" content="Entre direto neste servidor de Minecraft Bedrock.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0a0a0b; color: #f2f2f2;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 36px 16px 40px;
+  }
+  .logo { font-size: 20px; font-weight: 800; letter-spacing: .5px; color: #8a8a90; }
+  .logo span { color: #e01e26; }
+  .card {
+    width: 100%; max-width: 460px; background: #141416; margin-top: 22px;
+    border: 1px solid #26262a; border-radius: 18px; padding: 28px 22px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block; background: #2a0e10; color: #ff6b73; border: 1px solid #e01e26;
+    font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    border-radius: 999px; padding: 5px 12px; margin-bottom: 16px;
+  }
+  h1 { font-size: 30px; line-height: 1.15; word-break: break-word; }
+  .desc { color: #a8a8ad; font-size: 15px; margin-top: 10px; line-height: 1.45; }
+  .infos { margin: 22px 0 4px; text-align: left; }
+  .info {
+    display: flex; justify-content: space-between; gap: 14px;
+    padding: 11px 2px; border-bottom: 1px solid #222226; font-size: 15px;
+  }
+  .info:last-child { border-bottom: 0; }
+  .info .rotulo { color: #8a8a90; font-weight: 700; text-transform: uppercase;
+                  font-size: 12px; letter-spacing: .6px; padding-top: 2px; }
+  .info .valor { font-weight: 700; word-break: break-all; text-align: right; }
+  .entrar {
+    display: block; width: 100%; margin-top: 24px; background: #e01e26; color: #fff;
+    border-radius: 14px; font-size: 19px; font-weight: 800; padding: 17px;
+    text-decoration: none;
+  }
+  .entrar:active { transform: scale(.99); }
+  .botoes { display: flex; gap: 10px; margin-top: 12px; }
+  .botoes button {
+    flex: 1; background: #26262a; color: #fff; border: 0; border-radius: 12px;
+    font-size: 15px; font-weight: 700; padding: 13px 8px; cursor: pointer;
+  }
+  .ok { display: none; margin-top: 12px; color: #7ee787; font-size: 14px; }
+  .ajuda { color: #6e6e74; font-size: 13px; margin-top: 18px; line-height: 1.5; }
+  .vazio { color: #a8a8ad; font-size: 16px; line-height: 1.5; }
+  .vazio a { color: #ff6b73; font-weight: 700; }
+  footer { margin-top: 26px; color: #5c5c62; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="logo">H7 <span>Server Link</span></div>
+
+  <div class="card" id="card"></div>
+
+  <footer>Servidor de Minecraft Bedrock.</footer>
+
+<script>
+  var params = new URLSearchParams(window.location.search);
+  var nome = (params.get("nome") || "").trim();
+  var ip = (params.get("ip") || "").trim();
+  var porta = (params.get("porta") || "19132").trim();
+  var versao = (params.get("versao") || "").trim();
+  var desc = (params.get("desc") || "").trim();
+  var card = document.getElementById("card");
+
+  function esc(s) {
+    return s.replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  if (!nome || !ip) {
+    document.title = "Link incompleto — H7 Server Link";
+    card.innerHTML =
+      '<p class="vazio">Este link está incompleto, falta o nome ou o endereço do servidor.<br><br>' +
+      'Quer gerar um link novo? <a href="index.html">Abre o gerador</a>.</p>';
+  } else {
+    document.title = nome + " — Servidor de Minecraft";
+    // Deep link oficial do Bedrock: adiciona o servidor externo e abre o jogo.
+    var deepLink = "minecraft://?addExternalServer=" +
+      encodeURIComponent(nome + "|" + ip + ":" + porta);
+
+    var html = '<div class="badge">Minecraft Bedrock</div>';
+    html += "<h1>" + esc(nome) + "</h1>";
+    if (desc) html += '<p class="desc">' + esc(desc) + "</p>";
+    html += '<div class="infos">';
+    html += '<div class="info"><span class="rotulo">Endereço</span><span class="valor">' + esc(ip) + "</span></div>";
+    html += '<div class="info"><span class="rotulo">Porta</span><span class="valor">' + esc(porta) + "</span></div>";
+    if (versao) {
+      html += '<div class="info"><span class="rotulo">Versão</span><span class="valor">' + esc(versao) + "</span></div>";
+    }
+    html += "</div>";
+    html += '<a class="entrar" id="entrar" href="' + deepLink + '">Entrar no Minecraft</a>';
+    html += '<div class="botoes">' +
+      '<button type="button" id="copiarEndereco">Copiar endereço</button>' +
+      '<button type="button" id="copiarLink">Copiar link</button></div>';
+    html += '<div class="ok" id="ok"></div>';
+    html += '<p class="ajuda">Ao tocar em "Entrar no Minecraft", o jogo abre com o servidor já adicionado. ' +
+      "Se não abrir, copia o endereço e a porta e adiciona na mão em Jogar &gt; Servidores &gt; Adicionar servidor.</p>";
+    card.innerHTML = html;
+
+    function copiar(texto, msg) {
+      function feito() {
+        var ok = document.getElementById("ok");
+        ok.textContent = msg;
+        ok.style.display = "block";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(feito).catch(function () { manual(); });
+      } else { manual(); }
+      function manual() {
+        var ta = document.createElement("textarea");
+        ta.value = texto;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); feito(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    }
+
+    document.getElementById("copiarEndereco").addEventListener("click", function () {
+      copiar(ip + ":" + porta, "Endereço copiado: " + ip + ":" + porta);
+    });
+    document.getElementById("copiarLink").addEventListener("click", function () {
+      copiar(window.location.href, "Link desta página copiado!");
+    });
+  }
+</script>
+</body>
+</html>
