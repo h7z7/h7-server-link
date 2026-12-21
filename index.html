@@ -95,6 +95,9 @@
     <label for="descricao">Descrição <span class="opt">(opcional)</span></label>
     <textarea id="descricao" placeholder="Ex.: Survival com clãs e missões. Entra aí!" maxlength="200"></textarea>
 
+    <label for="linkPublico">Link da página pública <span class="opt">(opcional, pra botão Ligar servidor)</span></label>
+    <input id="linkPublico" type="url" placeholder="Ex.: link da Public Page da sua host" maxlength="300" autocomplete="off" autocapitalize="none">
+
     <button id="gerar" type="button">Gerar link</button>
     <div class="erro" id="erro"></div>
 
@@ -130,6 +133,7 @@
     var porta = $("porta").value.trim() || "19132";
     var versao = $("versao").value.trim();
     var descricao = $("descricao").value.trim();
+    var linkPublico = $("linkPublico").value.trim();
 
     if (!nome) { mostrarErro("Coloca o nome do servidor."); $("nome").focus(); return; }
     if (!endereco) { mostrarErro("Coloca o endereço do servidor."); $("endereco").focus(); return; }
@@ -150,7 +154,7 @@
     fetch(apiBase + "/api/servidor", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: nome, endereco: endereco, porta: portaNum, versao: versao, descricao: descricao })
+      body: JSON.stringify({ nome: nome, endereco: endereco, porta: portaNum, versao: versao, descricao: descricao, linkPublico: linkPublico })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
         btn.disabled = false;

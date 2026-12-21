@@ -57,6 +57,13 @@
     font-size: 15px; font-weight: 700; padding: 13px 8px; cursor: pointer;
   }
   .ok { display: none; margin-top: 12px; color: #7ee787; font-size: 14px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
+            font-size: 15px; font-weight: 800; }
+  .status .ponto { width: 11px; height: 11px; border-radius: 50%; background: #8a8a90; }
+  .status.online { color: #7ee787; }
+  .status.online .ponto { background: #3fb950; box-shadow: 0 0 8px #3fb950; }
+  .status.offline { color: #ff6b73; }
+  .status.offline .ponto { background: #e01e26; }
   .ajuda { color: #6e6e74; font-size: 13px; margin-top: 18px; line-height: 1.5; }
   .vazio { color: #a8a8ad; font-size: 16px; line-height: 1.5; }
   .vazio a { color: #ff6b73; font-weight: 700; }
@@ -72,7 +79,7 @@
 
 <script>
   var params = new URLSearchParams(window.location.search);
-  var nome = "", ip = "", porta = "19132", versao = "", desc = "";
+  var nome = "", ip = "", porta = "19132", versao = "", desc = "", linkPublico = "";
 
   // Formato curto: ?s=nome/endereco[:porta]/versao/descricao
   // Lido da query crua porque "+" é espaço dentro do campo e "/" separa os campos.
@@ -113,7 +120,7 @@
         if (x.ok && x.d.servidor) {
           nome = x.d.servidor.nome; ip = x.d.servidor.endereco;
           porta = String(x.d.servidor.porta); versao = x.d.servidor.versao || "";
-          desc = x.d.servidor.descricao || "";
+          desc = x.d.servidor.descricao || ""; linkPublico = x.d.servidor.link_publico || "";
         }
         mostrar();
       })
@@ -144,14 +151,18 @@
     var html = '<div class="badge">Minecraft Bedrock</div>';
     html += "<h1>" + esc(nome) + "</h1>";
     if (desc) html += '<p class="desc">' + esc(desc) + "</p>";
+    html += '<div class="status" id="status"><span class="ponto"></span><span>Consultando status...</span></div>';
     html += '<div class="infos">';
     html += '<div class="info"><span class="rotulo">Endereço</span><span class="valor">' + esc(ip) + "</span></div>";
     html += '<div class="info"><span class="rotulo">Porta</span><span class="valor">' + esc(porta) + "</span></div>";
-    if (versao) {
-      html += '<div class="info"><span class="rotulo">Versão</span><span class="valor">' + esc(versao) + "</span></div>";
-    }
+    html += '<div class="info" id="linhaVersao"' + (versao ? "" : ' style="display:none"') +
+      '><span class="rotulo">Versão</span><span class="valor" id="valorVersao">' + esc(versao) + "</span></div>";
     html += "</div>";
     html += '<a class="entrar" id="entrar" href="' + deepLink + '">Entrar no Minecraft</a>';
+    if (linkPublico) {
+      html += '<a class="entrar" style="background:#26262a;margin-top:12px" target="_blank" rel="noopener" href="' +
+        esc(linkPublico) + '">Ligar servidor</a>';
+    }
     html += '<div class="botoes">' +
       '<button type="button" id="copiarEndereco">Copiar endereço</button>' +
       '<button type="button" id="copiarLink">Copiar link</button></div>';
@@ -185,6 +196,40 @@
     document.getElementById("copiarLink").addEventListener("click", function () {
       copiar(window.location.href, "Link desta página copiado!");
     });
+
+    // Status online/offline + jogadores. Se falhar, a página continua normal.
+    var apiBaseStatus = /github\.io$/.test(window.location.hostname) ? "https://h7-server-link.vercel.app" : "";
+    var consulta = idNumero
+      ? apiBaseStatus + "/api/status?id=" + encodeURIComponent(idNumero)
+      : apiBaseStatus + "/api/status?host=" + encodeURIComponent(ip) + "&porta=" + encodeURIComponent(porta);
+    fetch(consulta)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var el = document.getElementById("status");
+        if (!el) return;
+        if (d && d.online) {
+          el.className = "status online";
+          var texto = "Online";
+          if (d.jogadores != null) {
+            texto += " · " + d.jogadores + (d.maxJogadores != null ? "/" + d.maxJogadores : "") + " jogadores";
+          }
+          el.innerHTML = '<span class="ponto"></span><span>' + esc(texto) + "</span>";
+          if (d.versaoDetectada) {
+            document.getElementById("valorVersao").textContent = d.versaoDetectada;
+            document.getElementById("linhaVersao").style.display = "";
+          }
+        } else {
+          el.className = "status offline";
+          el.innerHTML = '<span class="ponto"></span><span>Offline agora</span>';
+        }
+      })
+      .catch(function () {
+        var el = document.getElementById("status");
+        if (el) {
+          el.className = "status offline";
+          el.innerHTML = '<span class="ponto"></span><span>Status sem resposta</span>';
+        }
+      });
   }
   }
 </script>

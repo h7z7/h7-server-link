@@ -26,17 +26,23 @@ CREATE TABLE IF NOT EXISTS cadastros (
 );
 CREATE INDEX IF NOT EXISTS idx_cadastros_ip ON cadastros (ip_hash, criado_em);
 `;
+// Migração: coluna do link da página pública da host (botão Ligar servidor).
+function migrar(db) {
+  const cols = db.prepare("PRAGMA table_info(servidores)").all().map(c => c.name);
+  if (!cols.includes("link_publico"))
+    db.exec("ALTER TABLE servidores ADD COLUMN link_publico TEXT NOT NULL DEFAULT ''");
+}
 
 async function baixarBanco() {
   const res = await get(ARQUIVO, { access: "private", useCache: false });
   const db = new DatabaseSync(":memory:");
   if (!res || res.statusCode !== 200 || !res.stream) {
-    db.exec(SCHEMA);
+    db.exec(SCHEMA); migrar(db);
     return { db, etag: null };
   }
   const buf = Buffer.from(await new Response(res.stream).arrayBuffer());
   if (buf.length > 0) db.deserialize(buf);
-  db.exec(SCHEMA);
+  db.exec(SCHEMA); migrar(db);
   return { db, etag: res.blob.etag };
 }
 
@@ -76,12 +82,20 @@ function validar(d) {
   if (!porta) porta = 19132;
   const versao = limpar(d.versao, 30);
   const descricao = limpar(d.descricao, 200);
+  let linkPublico = limpar(d.linkPublico, 300);
+  if (linkPublico) {
+    try {
+      const u = new URL(linkPublico);
+      if (u.protocol !== "https:" || u.username || u.password) throw new Error("x");
+      linkPublico = u.href;
+    } catch { return { erro: "Link da página pública inválido. Cola o link completo, começando com https://" }; }
+  }
   if (!nome) return { erro: "Coloca o nome do servidor." };
   if (!endereco) return { erro: "Coloca o endereço do servidor." };
   if (!/^[a-zA-Z0-9._-]+$/.test(endereco) || endereco.includes(".."))
     return { erro: "Endereço inválido. Usa só letras, números, ponto e traço." };
   if (porta < 1 || porta > 65535) return { erro: "Porta inválida (1 a 65535)." };
-  return { nome, endereco, porta, versao, descricao };
+  return { nome, endereco, porta, versao, descricao, linkPublico };
 }
 
 export default async function handler(req, res) {
@@ -93,7 +107,7 @@ export default async function handler(req, res) {
       if (!id || id < 1) return responder(res, 400, { erro: "Número inválido." });
       const { db } = await baixarBanco();
       const linha = db.prepare(
-        "SELECT id, nome, endereco, porta, versao, descricao, criado_em FROM servidores WHERE id = ?"
+        "SELECT id, nome, endereco, porta, versao, descricao, link_publico, criado_em FROM servidores WHERE id = ?"
       ).get(id);
       db.close();
       if (!linha) return responder(res, 404, { erro: "Servidor não encontrado." });
@@ -115,7 +129,14 @@ export default async function handler(req, res) {
           const existente = db.prepare(
             "SELECT id FROM servidores WHERE lower(nome)=lower(?) AND lower(endereco)=lower(?) AND porta=?"
           ).get(v.nome, v.endereco, v.porta);
-          if (existente) { db.close(); return responder(res, 200, { id: Number(existente.id), jaExistia: true }); }
+          if (existente) {
+            // Recadastrar com link público atualiza o botão Ligar servidor.
+            if (v.linkPublico) {
+              db.prepare("UPDATE servidores SET link_publico=? WHERE id=?").run(v.linkPublico, existente.id);
+              await salvarBanco(db, etag);
+            }
+            db.close(); return responder(res, 200, { id: Number(existente.id), jaExistia: true });
+          }
 
           const agora = Math.floor(Date.now() / 1000);
           const recentes = db.prepare(
@@ -127,8 +148,8 @@ export default async function handler(req, res) {
           }
 
           const r = db.prepare(
-            "INSERT INTO servidores (nome, endereco, porta, versao, descricao) VALUES (?, ?, ?, ?, ?)"
-          ).run(v.nome, v.endereco, v.porta, v.versao, v.descricao);
+            "INSERT INTO servidores (nome, endereco, porta, versao, descricao, link_publico) VALUES (?, ?, ?, ?, ?, ?)"
+          ).run(v.nome, v.endereco, v.porta, v.versao, v.descricao, v.linkPublico);
           db.prepare("INSERT INTO cadastros (ip_hash, criado_em) VALUES (?, ?)").run(ipHash, agora);
           db.prepare("DELETE FROM cadastros WHERE criado_em <= ?").run(agora - 86400);
           const id = Number(r.lastInsertRowid);
