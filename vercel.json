@@ -1,5 +1,1 @@
-{
-  "rewrites": [
-    { "source": "/:id(\\d+)", "destination": "/serv.html?id=:id" }
-  ]
-}
+{"functions":{"api/pagina.js":{"includeFiles":"serv.html"}},"rewrites":[{"destination":"/api/pagina?id=:id","source":"/:id(\\d+)"}]}

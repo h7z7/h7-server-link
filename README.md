@@ -20,6 +20,12 @@ o jogo abre com o servidor já adicionado.
   O arquivo `.sqlite` fica guardado num Vercel Blob privado, porque função
   serverless não guarda arquivo entre execuções. Cada gravação usa `ifMatch`
   (etag) pra duas pessoas cadastrando ao mesmo tempo não se atropelarem.
+- `api/pagina.js` — a rota `/1` passa por aqui: lê o servidor no SQLite e
+  devolve a página já com as meta tags de prévia (Open Graph) com o nome,
+  a descrição, o endereço e a versão daquele servidor, mais a imagem
+  `og.png` (preto fosco/vermelho, 1200×630; gerador em `tools/gerar-og.py`).
+  É isso que o WhatsApp e o Discord mostram quando o link é colado,
+  porque eles não rodam JavaScript.
 - Anti-spam básico: validação dos campos, servidor repetido devolve o número
   que já existe e limite de 10 cadastros por hora por IP (IP guardado só como hash).
 

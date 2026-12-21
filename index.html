@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>H7 Server Link — Gerador de link de servidor Minecraft</title>
 <meta name="description" content="Gere um link do seu servidor de Minecraft Bedrock. Quem clica entra direto no jogo com o servidor adicionado.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="H7 Server Link">
+<meta property="og:title" content="H7 Server Link — Link do seu servidor de Minecraft">
+<meta property="og:description" content="Gere um link curto do seu servidor de Minecraft Bedrock. Quem clica entra direto no jogo.">
+<meta property="og:url" content="https://h7-server-link.vercel.app/">
+<meta property="og:image" content="https://h7-server-link.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e01e26">
 <script>
   // Link curto (?s=...) e link antigo (?nome=...&ip=...) caem na página do servidor.
   if (/[?&](s|nome|ip|id)=/.test(window.location.search) || /^\/\d+\/?$/.test(window.location.pathname)) {
